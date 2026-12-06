@@ -1,0 +1,39 @@
+name: 073 Caller GITHUB_TOKEN Evidence
+on: [workflow_dispatch]
+
+jobs:
+  bare-main:
+    name: TEST bare @main (self-contained fixture)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Use the shadow action by bare branch name
+        id: a
+        uses: hackerone-pr0/073-shadow-action@main
+      - name: Show which version ran
+        env:
+          OUTPUTS: ${{ toJSON(steps.a.outputs) }}
+        run: |
+          echo "OUTPUTS=$OUTPUTS"
+          find /home/runner/work/_actions -name 'action.yml' -print0 | while IFS= read -r -d '' f; do
+            echo "--- $f"; sha256sum "$f"; head -2 "$f"
+          done
+
+  control-branch-sha:
+    name: CONTROL branch commit a6693ce7a19fe2daca153f77e31fa5f3ac237dd8
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Use the action pinned to the branch commit
+        id: a
+        uses: hackerone-pr0/073-shadow-action@a6693ce7a19fe2daca153f77e31fa5f3ac237dd8
+      - name: Show which version ran
+        env:
+          OUTPUTS: ${{ toJSON(steps.a.outputs) }}
+        run: |
+          echo "OUTPUTS=$OUTPUTS"
+          find /home/runner/work/_actions -name 'action.yml' -print0 | while IFS= read -r -d '' f; do
+            echo "--- $f"; sha256sum "$f"; head -2 "$f"
+          done
