@@ -1,0 +1,15 @@
+name: 073 Caller GITHUB_TOKEN Evidence (write perms)
+on: [workflow_dispatch]
+
+jobs:
+  bare-main-write:
+    name: TEST bare @main with contents write
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+      packages: write
+    steps:
+      - name: Use the shadow action by bare branch name
+        id: a
+        uses: hackerone-pr0/073-shadow-action@main
