@@ -1,0 +1,92 @@
+name: 073 Composite Shadow Evidence
+on: [push, workflow_dispatch]
+
+jobs:
+  bare-main:
+    name: TEST bare @main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Use the action by bare branch name
+        id: shadow
+        uses: hackerone-pr0/w146-tag-shadow-main@main
+      - name: Dump what the runner actually downloaded
+        env:
+          OUTPUTS: ${{ toJSON(steps.shadow.outputs) }}
+        run: |
+          echo "### uses: hackerone-pr0/w146-tag-shadow-main@main"
+          echo "### step outputs (BRANCH action.yml declares resolved-ref; TAG action.yml declares none)"
+          echo "OUTPUTS=$OUTPUTS"
+          echo "### _actions cache tree"
+          find /home/runner/work/_actions -maxdepth 6 | sort
+          echo "### every action.yml the runner downloaded"
+          find /home/runner/work/_actions -name 'action.yml' -print0 | while IFS= read -r -d '' f; do
+            echo "--- $f"
+            sha256sum "$f"
+            cat "$f"
+          done
+
+  explicit-heads:
+    name: CONTROL explicit @refs/heads/main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Use the action by explicit refs/heads/main
+        id: shadow
+        uses: hackerone-pr0/w146-tag-shadow-main@refs/heads/main
+      - name: Dump what the runner actually downloaded
+        env:
+          OUTPUTS: ${{ toJSON(steps.shadow.outputs) }}
+        run: |
+          echo "### uses: hackerone-pr0/w146-tag-shadow-main@refs/heads/main"
+          echo "OUTPUTS=$OUTPUTS"
+          echo "### _actions cache tree"
+          find /home/runner/work/_actions -maxdepth 6 | sort
+          echo "### every action.yml the runner downloaded"
+          find /home/runner/work/_actions -name 'action.yml' -print0 | while IFS= read -r -d '' f; do
+            echo "--- $f"
+            sha256sum "$f"
+            cat "$f"
+          done
+
+  explicit-tags:
+    name: CONTROL explicit @refs/tags/main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Use the action by explicit refs/tags/main
+        id: shadow
+        uses: hackerone-pr0/w146-tag-shadow-main@refs/tags/main
+      - name: Dump what the runner actually downloaded
+        env:
+          OUTPUTS: ${{ toJSON(steps.shadow.outputs) }}
+        run: |
+          echo "### uses: hackerone-pr0/w146-tag-shadow-main@refs/tags/main"
+          echo "OUTPUTS=$OUTPUTS"
+          echo "### every action.yml the runner downloaded"
+          find /home/runner/work/_actions -name 'action.yml' -print0 | while IFS= read -r -d '' f; do
+            echo "--- $f"
+            sha256sum "$f"
+            cat "$f"
+          done
+
+  checkout-control:
+    name: CONTROL actions/checkout ref main
+    runs-on: ubuntu-latest
+    steps:
+      - name: git checkout of the SAME ambiguous ref
+        uses: actions/checkout@v4
+        with:
+          repository: hackerone-pr0/w146-tag-shadow-main
+          ref: main
+          path: fixture
+      - name: Show which commit git resolved
+        run: |
+          cd fixture
+          echo "### actions/checkout@v4 with ref: main"
+          echo "HEAD                 = $(git rev-parse HEAD)"
+          echo "expected BRANCH sha  = 40583dd47e0109d38b425e308ced8cc85643f41a"
+          echo "expected TAG sha     = 0bfc17bbaedb28b2033d5de39d39e69769f6324d"
+          echo "### refspec actually used"
+          git config --get-all remote.origin.fetch || true
+          echo "### files present"
+          ls -la
+          echo "### action.yml first 2 lines"
+          head -2 action.yml
